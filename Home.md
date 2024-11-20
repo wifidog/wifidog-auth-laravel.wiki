@@ -61,6 +61,8 @@ Example:
 http://wifidog-auth.lan/login/?gw_id=0016B6DA9AE0&gw_address=192.168.31.1&gw_port=2060&url=http://example.com
 ```
 
+<img width="801" alt="image" src="https://github.com/user-attachments/assets/c285a057-493d-43f0-bc8d-b6f555da1a41">
+
 ## redirect to gateway with token
 
 Upon successful login, the client will be redirected to the gateway:
