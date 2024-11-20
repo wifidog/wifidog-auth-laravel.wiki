@@ -35,9 +35,15 @@ Host: wifidog-auth.lan
 
 To this the auth server is expected to respond with an http message containing the word "Pong".
 
-## On the initial request
+## redirect to login when connect wifi
 
-After connect the wifi(gateway), user try to access internet, such as: http://example.com
+After a device connects the captive wifi(gateway), modern OS(Android 5+/iOS 4+/macOS 10.6+/Windows 8+) will request a HTTP url, such as:
+
+- http://captive.apple.com
+- http://connectivitycheck.gstatic.com/generate_204
+- http://www.msftconnecttest.com/connecttest.txt
+
+Or when the user try to access internet(must HTTP) in browser, such as: `http://example.com`
 
 the client will be redirected to the auth server by the gateway:
 
@@ -55,7 +61,7 @@ Example:
 http://wifidog-auth.lan/login/?gw_id=0016B6DA9AE0&gw_address=192.168.31.1&gw_port=2060&url=http://example.com
 ```
 
-## Browser redirects by the auth server
+## redirect to gateway with token
 
 Upon successful login, the client will be redirected to the gateway:
 
@@ -70,12 +76,12 @@ Example:
 http://192.168.31.1:2060/wifidog/auth?token=4f473ae3ddc5c1c2165f7a0973c57a98
 ```
 
-### Auth server authentication protocol
+## Auth server authentication protocol
 
 The gateway requests the auth server to verify the token obtained in the previous step:
 
 ```
-http://auth_server/auth/?
+GET http://auth_server/auth/?
 stage=
 &ip=
 &mac=
@@ -98,25 +104,31 @@ Auth: <user status number>
 
 The user status can be:
 
-```
-0 - AUTH_DENIED - User firewall users are deleted and the user removed. The gateway will either do nothing or display an error similar to `http://auth_server/messages/?message=denied`.
-6 - AUTH_VALIDATION_FAILED - User email validation timeout has occured and user/firewall is deleted. The gateway will either do nothing or display an error similar to `http://auth_server/messages/?message=failed_validation`.
-1 - AUTH_ALLOWED - User was valid, gateway should add firewall rules if not present, and redirect user to portal `http://auth_server/portal/?gw_id=%s'
-5 - AUTH_VALIDATION - Permit user access to email to get validation email under default rules. The gateway will either do nothing or display an error similar to `http://auth_server/messages/?message=activate`.
--1 - AUTH_ERROR - An error occurred during the validation process.
-```
+- 0 - AUTH_DENIED - User firewall users are deleted and the user removed. The gateway will either do nothing or display an error similar to `http://auth_server/messages/?message=denied`.
+- 6 - AUTH_VALIDATION_FAILED - User email validation timeout has occured and user/firewall is deleted. The gateway will either do nothing or display an error similar to `http://auth_server/messages/?message=failed_validation`.
+- 1 - AUTH_ALLOWED - User was valid, gateway should add firewall rules if not present, and redirect user to portal `http://auth_server/portal/?gw_id=%s`
+- 5 - AUTH_VALIDATION - Permit user access to email to get validation email under default rules. The gateway will either do nothing or display an error similar to `http://auth_server/messages/?message=activate`.
+- -1 - AUTH_ERROR - An error occurred during the validation process.
 
-### logout
+## logout
 
 When user logout from the auth server, the auth server should request the gateway to logout, the gateway will remove user device from firewall:
 
 ```
-http://gw_address:gw_port/wifidog/auth?
+POST http://auth_server/logout
+HTTP/1.1 302 FOUND
+location: http://gw_address:gw_port/wifidog/auth?logout=1&token=%s
+```
+
+```
+GET http://gw_address:gw_port/wifidog/auth?
 logout=1
 &token=%s
 ```
 
 Example: 
 ```
-http://192.168.31.1:2060/wifidog/auth?logout=1&token=4f473ae3ddc5c1c2165f7a0973c57a98
+POST http://wifidog-auth.lan/logout
+HTTP/1.1 302 FOUND
+location: http://192.168.31.1:2060/wifidog/auth?logout=1&token=4f473ae3ddc5c1c2165f7a0973c57a98
 ```
